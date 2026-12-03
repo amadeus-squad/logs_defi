@@ -5,7 +5,8 @@ import App from "./App";
 import AdminLogs from "./AdminLogs";
 import "./styles.css";
 
-installHandlers();
+const cleanup = installHandlers();
+if (import.meta.hot) import.meta.hot.dispose(cleanup);
 
-const Page = window.location.pathname.startsWith("/admin") ? AdminLogs : App;
+const Page = /^\/admin\/?$/.test(window.location.pathname) ? AdminLogs : App;
 createRoot(document.getElementById("root")).render(<Page />);
