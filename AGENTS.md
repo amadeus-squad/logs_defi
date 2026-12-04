@@ -35,6 +35,18 @@ le texte historique et l’audit.
    du visuel et actualiser les commandes Playwright dans [README.md](README.md).
    Les API continuent de fournir les mêmes données et commandes.
 
+### Vérification de la refonte
+
+- `npm run build`, `npm test` et les contrôles de diff Git ont réussi.
+  La suite unitaire compte 17 tests. Le banc Chromium et Redis compte
+  16 groupes réussis, dont les scénarios de déclenchement et récupération.
+- Vérification visuelle à 375, 768 et 1 440 px en clair et sombre.
+  La matrice Playwright est enregistrée dans `/tmp/sentinelle-refonte`.
+- L’aperçu local tourne sur `http://127.0.0.1:5174`. Le Redis de
+  démonstration a été sauvegardé avant le redémarrage. Santé, connexion à
+  la console, affichage des images WebP et présence des 17 événements de
+  démonstration ont été confirmés.
+
 ### Prompts ImageGen
 
 - [Paysage](public/sillage/alpine-trail.webp) · “Use case: photorealistic-natural. Asset: 2:1 landscape hero photograph for Sillage outdoor equipment catalogue. French Alps in soft early morning, alpine meadow and ancient stony walking trail winding toward a blue jagged limestone range, cool fog in valleys, dark textured pine and rock near left edge providing quiet dark readable area for overlaid white title. A small solo hiker with vivid orange backpack seen from behind at lower right third, distant and naturally scaled. Contemporary French outdoor editorial, realistic film grain, deep spruce greens and slate blues, warm touch of sunlight on far ridges. No text, no graphics, no marks, no borders. True photography, crisp landscape.”
