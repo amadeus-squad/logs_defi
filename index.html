@@ -3,7 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Défi logs</title>
+    <meta name="description" content="Sentinelle, observatoire des erreurs et console d’investigation." />
+    <title>Sentinelle · Observatoire des erreurs</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("sentinelle:theme");
+        if (["light", "dark", "system"].includes(theme)) document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
