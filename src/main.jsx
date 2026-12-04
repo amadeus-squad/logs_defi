@@ -1,11 +1,15 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { installHandlers } from "./logger";
-import App from "./App";
-import AdminLogs from "./AdminLogs";
+import { LogsAdmin, LogsDefiProvider, LogsHome } from "./logs-defi";
 import "./styles.css";
 
 installHandlers();
 
-const Page = window.location.pathname.startsWith("/admin") ? AdminLogs : App;
-createRoot(document.getElementById("root")).render(<Page />);
+const isAdmin = window.location.pathname.startsWith("/admin");
+
+createRoot(document.getElementById("root")).render(
+  <LogsDefiProvider apiBase="/api" adminHref="/admin" homeHref="/">
+    {isAdmin ? <LogsAdmin /> : <LogsHome />}
+  </LogsDefiProvider>
+);
