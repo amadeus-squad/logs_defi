@@ -1,11 +1,4 @@
-import { Redis } from "@upstash/redis";
-
-export const redis = new Redis({
-  url: process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL,
-  token: process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN,
-});
-
-export async function saveLog(e) {
+export async function notifyLog(e = {}) {
   const entry = {
     id: String(e.id || Math.random().toString(16).slice(2, 8)),
     ts: e.ts || new Date().toISOString(),
@@ -20,8 +13,8 @@ export async function saveLog(e) {
     status: e.status,
     source: e.source || "client",
   };
-  await redis.lpush("logs", entry);
-  await redis.ltrim("logs", 0, 1999); // rotation : 2000 derniers logs
+
+  console.error(`[${entry.level}] [${entry.component}] ${entry.message} (ERR-${entry.id})`);
 
   if (["ERROR", "CRITICAL"].includes(entry.level) && process.env.DISCORD_WEBHOOK_URL) {
     await fetch(process.env.DISCORD_WEBHOOK_URL, {
@@ -32,5 +25,6 @@ export async function saveLog(e) {
       }),
     }).catch(() => {});
   }
+
   return entry;
 }

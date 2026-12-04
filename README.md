@@ -1,16 +1,17 @@
 # Défi : un café, deux sucres, trois erreurs dans les logs
 
-Vite + React (front) · fonctions serverless `api/` · Upstash Redis (stockage).
+Vite + React (front + stockage `localStorage`) · fonctions serverless `api/` (optionnel pour `/api/boom` et alertes Discord).
 
-## Déployer
+## Déployer sur Vercel (sans base de données)
 1. Pousser sur GitHub, puis Vercel → Add New Project → Import.
-2. Onglet Storage/Marketplace → Upstash Redis (plan gratuit) → Connect.
-3. Settings → Environment Variables : `ADMIN_KEY` (mot de passe), `DISCORD_WEBHOOK_URL` (optionnel).
-4. Redéployer.
+2. *(Optionnel)* Settings → Environment Variables : `DISCORD_WEBHOOK_URL` pour recevoir les alertes `ERROR`/`CRITICAL` sur Discord.
+3. Déployer : aucune base de données ni variable Redis requise.
 
 ## Tester en local
-`npm i` puis `npx vercel dev` (les fonctions /api ne tournent pas avec `npm run dev`).
+`npm i` puis `npm run dev` (le stockage `localStorage` et `/admin` fonctionnent directement).  
+Pour tester aussi `/api/boom` et `/api/log` en local : `npx vercel dev`.
 
 ## Démo
 - `/` : trois boutons simulent erreur de rendu, erreur serveur 500 et promesse rejetée.
-- `/admin` : mot de passe, filtres, regroupement, graphe par heure, détail et export.
+- `/admin` : affiche les logs enregistrés dans `localStorage` (design « catalogue d'incidents » : cartes + modale de détail, KPI, filtres et graphe par heure).
+- `/admin?demo=1` : charge 72 erreurs fictives pour prévisualiser le dashboard.
