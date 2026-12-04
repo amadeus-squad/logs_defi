@@ -82,16 +82,14 @@ npx vercel dev
 ```
 
 Le test d’intégration reproductible utilise Node 22 ou ultérieur,
-`redis-server` sur le PATH et un Chromium compatible Playwright. Le binaire
-Redis démarre sur un port local réservé pour le test, sans persistance.
-Installer Playwright dans un dossier temporaire maintient le lockfile de
-l’application intact.
+`redis-server` sur le PATH et Chromium. Playwright est installé avec les
+dépendances de développement. Le binaire Redis démarre sur un port local
+réservé pour le test, sans persistance.
 
 ```sh
-test_deps="$(mktemp -d)"
-npm install --prefix "$test_deps" playwright
-"$test_deps/node_modules/.bin/playwright" install chromium
-SENTINELLE_PLAYWRIGHT="$test_deps/node_modules/playwright/index.mjs" npm run test:integration
+npx playwright install chromium
+npm run build
+npm run test:integration
 ```
 
 `SENTINELLE_REDIS` et `SENTINELLE_CHROMIUM` peuvent désigner des binaires

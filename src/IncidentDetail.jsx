@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { m } from "motion/react";
 import { api, download } from "./adminApi";
 import { diagnose } from "./diagnostics";
-import { Badge, date, sources, statuses } from "./ui";
+import { Badge, date, sources, statuses, useEntrance } from "./ui";
 
 const tabs = ["Résumé", "Chronologie", "Stack trace", "Requêtes", "Occurrences", "Diagnostic", "Données JSON", "Historique"];
 
 export default function IncidentDetail({ selection, revision, onClose, onExpired, onChange }) {
+  const entrance = useEntrance({ x: 24, y: 0 });
   const [data, setData] = useState(null);
   const [eventId, setEventId] = useState(selection.eventId);
   const [tab, setTab] = useState("Résumé");
@@ -101,8 +104,8 @@ export default function IncidentDetail({ selection, revision, onClose, onExpired
     })),
   ].sort((a, b) => a.timestamp.localeCompare(b.timestamp)) : [];
 
-  return <dialog ref={dialog} className="detail" aria-labelledby="incident-title" onCancel={(event) => { event.preventDefault(); onClose(); }}>
-    <div className="detail-top"><small className="mono">{selection.id}</small><button autoFocus onClick={onClose}>Fermer</button></div>
+  return <m.dialog {...entrance} ref={dialog} className="detail" aria-labelledby="incident-title" onCancel={(event) => { event.preventDefault(); onClose(); }}>
+    <div className="detail-top"><small className="mono">{selection.id}</small><button autoFocus onClick={onClose}><X aria-hidden="true" size={17}/>Fermer</button></div>
     <h2 id="incident-title">{incident?.title || "Détail de l’incident"}</h2>
     {error && <p className="error-note" role="alert">{error}</p>}
     {!incident && !error && <div className="skeleton" role="status">Chargement de l’incident…</div>}
@@ -165,7 +168,7 @@ export default function IncidentDetail({ selection, revision, onClose, onExpired
           <p>Aucun changement de statut enregistré.</p>)}
       </section>
     </>}
-  </dialog>;
+  </m.dialog>;
 }
 
 const timelineLabel = { navigation: "Navigation", "ui.click": "Interaction", cart: "Panier", "api.start": "Requête API",

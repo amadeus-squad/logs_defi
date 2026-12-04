@@ -108,8 +108,9 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (vite) return vite.middlewares(req, res);
-    const asset = url.pathname.startsWith("/assets/");
-    res.setHeader("Content-Type", asset ? url.pathname.endsWith(".css") ? "text/css" : "application/javascript" : "text/html");
+    const asset = /^\/(?:assets|sillage)\/[\w.-]+$/.test(url.pathname);
+    const types = { css: "text/css", js: "application/javascript", webp: "image/webp", woff2: "font/woff2" };
+    res.setHeader("Content-Type", asset ? types[url.pathname.split(".").at(-1)] || "application/octet-stream" : "text/html");
     res.end(await readFile(new URL(asset ? "dist" + url.pathname : "dist/index.html", repo)));
   } catch (err) {
     console.error(err);
@@ -154,6 +155,7 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(base);
+  await page.waitForFunction(() => document.querySelector(".hero-photo")?.naturalWidth > 0);
   await page.getByRole("button", { name: "Ajouter au panier" }).first().click();
   await page.getByRole("switch", { name: "Mode simulation" }).check();
   await page.getByRole("button", { name: /Consulter mon panier/ }).click();

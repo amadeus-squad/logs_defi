@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Activity as ActivityIcon, CircleAlert, CircleCheck, Layers, Radio, RotateCcw } from "lucide-react";
 import { Badge, date, severity, sources } from "./ui";
 
 const levels = Object.keys(severity);
@@ -35,6 +36,8 @@ function Activity({ events, hours, now }) {
     buckets[index].total++;
   }
   const maximum = Math.max(1, ...buckets.map((bucket) => bucket.total));
+  const gridStep = Math.max(1, Math.ceil(maximum / 4));
+  const scaleMaximum = gridStep * 4;
   const current = buckets.find((bucket) => bucket.time === active) || buckets.at(-1);
   const acrossYears = new Date(start).getUTCFullYear() !== new Date(end).getUTCFullYear();
   const format = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit",
@@ -42,12 +45,15 @@ function Activity({ events, hours, now }) {
   return <section className="workspace activity">
     <div className="section-heading"><h2>Activité des événements</h2><span>{step / hour} h par barre · UTC</span></div>
     <div className="legend">{levels.map((level) => <Badge key={level} value={level}/>)}</div>
+    <div className="chart-frame">
+    <div className="chart-scale" aria-hidden="true">{[4, 3, 2, 1, 0].map((tick) => <span key={tick}>{tick * gridStep}</span>)}</div>
     <div className="chart-scroll"><div className={`chart ${buckets.length > 48 ? "dense-chart" : ""}`}
       style={{ "--columns": buckets.length }} role="group" aria-label="Histogramme des événements par gravité. Utilisez les flèches pour parcourir les périodes.">
       {buckets.map((bucket, index) => {
         const label = `${format.format(bucket.time)} UTC, ${bucket.total} événement(s). ` +
           levels.map((level) => `${severity[level]} ${bucket.counts[level]}`).join(", ");
         return <button className="chart-column" key={bucket.time} title={label} aria-label={label}
+          data-active={current.time === bucket.time ? "" : undefined}
           ref={(button) => { buttons.current[index] = button; }} tabIndex={current.time === bucket.time ? 0 : -1}
           onKeyDown={(event) => {
             const target = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: buckets.length - 1 }[event.key];
@@ -55,12 +61,12 @@ function Activity({ events, hours, now }) {
             event.preventDefault();
             buttons.current[Math.max(0, Math.min(buckets.length - 1, target))]?.focus();
           }} onFocus={() => setActive(bucket.time)} onMouseEnter={() => setActive(bucket.time)} onClick={() => setActive(bucket.time)}>
-          <span className="chart-stack" style={{ height: bucket.total ? `${100 * bucket.total / maximum}%` : "2px" }}>
+          <span className="chart-stack" style={{ height: bucket.total ? `${100 * bucket.total / scaleMaximum}%` : "2px" }}>
             {levels.map((level) => <i key={level} className={level} style={{ flex: bucket.counts[level] }}/>)}
           </span>
         </button>;
       })}
-    </div></div>
+    </div></div></div>
     <div className="chart-axis"><span>{format.format(buckets[0].time)}</span><span>{format.format(buckets.at(-1).time)}</span></div>
     <p className="chart-selection">{format.format(current.time)} UTC · {levels.map((level) =>
       `${severity[level]} ${current.counts[level]}`).join("  ·  ")}</p>
@@ -72,7 +78,8 @@ function Distribution({ title, entries, labels }) {
   return <section className="workspace distribution"><h2>{title}</h2>
     {Object.keys(entries).length > 6 && <p className="muted">Six catégories les plus fréquentes</p>}
     {Object.keys(entries).length ? Object.entries(entries).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, value]) =>
-      <div key={name}><span>{labels?.[name] || name}</span><strong>{value}</strong><progress max={max} value={value}
+      <div key={name}><span>{labels?.[name] || name}</span><strong>{value}</strong><progress
+        className={levels.includes(name) ? name : undefined} max={max} value={value}
         aria-label={`${labels?.[name] || name}, ${value} événement(s)`}/></div>) : <p>Aucun événement.</p>}
   </section>;
 }
@@ -103,22 +110,26 @@ export default function Overview({ events, incidents, previous, hours, now, open
   const states = count(incidents, "status");
   const previousCritical = previous.filter((event) => event.level === "CRITICAL").length;
   const metrics = [
-    ["Total des événements", events.length, previous.length], ["Erreurs critiques", totals.CRITICAL || 0, previousCritical],
-    ["Incidents uniques", incidents.length], ["Incidents ouverts", (states.OPEN || 0) + (states.INVESTIGATING || 0) + (states.REOPENED || 0)],
-    ["Incidents résolus", states.RESOLVED || 0], ["Incidents réouverts", states.REOPENED || 0],
+    ["Total des événements", events.length, ActivityIcon, "metric-default", previous.length],
+    ["Erreurs critiques", totals.CRITICAL || 0, CircleAlert, "metric-critical", previousCritical],
+    ["Incidents uniques", incidents.length, Layers, "metric-default"],
+    ["Incidents ouverts", (states.OPEN || 0) + (states.INVESTIGATING || 0) + (states.REOPENED || 0), Radio, "metric-open"],
+    ["Incidents résolus", states.RESOLVED || 0, CircleCheck, "metric-good"],
+    ["Incidents réouverts", states.REOPENED || 0, RotateCcw, "metric-open"],
   ];
   return <>
-    <p className="muted overview-guide">Détecter → Corréler → Comprendre → Résoudre → Vérifier</p>
-    <div className="metrics">{metrics.map(([label, value, baseline]) => <section key={label}>
-      <span>{label}</span><strong>{value.toLocaleString("fr-FR")}</strong>
+    <div className="metrics">{metrics.map(([label, value, Icon, tone, baseline]) => <section key={label} className={tone}>
+      <div className="metric-header"><span>{label}</span><Icon size={17} aria-hidden="true"/></div><strong>{value.toLocaleString("fr-FR")}</strong>
       {baseline >= 5 && <small>{((value - baseline) / baseline).toLocaleString("fr-FR", {
         style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero",
       })} sur la période précédente</small>}
     </section>)}</div>
-    <Activity events={events} hours={hours} now={now}/>
+    <div className="overview-activity">
+      <Activity events={events} hours={hours} now={now}/>
+      <Distribution title="Distribution par gravité" entries={totals} labels={severity}/>
+    </div>
     {!events.length && <Empty/>}
     <div className="distributions">
-      <Distribution title="Distribution par gravité" entries={totals} labels={severity}/>
       <Distribution title="Erreurs par composant" entries={count(events.filter((event) => ["ERROR", "CRITICAL"].includes(event.level)), "component")}/>
       <Distribution title="Répartition navigateur/serveur" entries={count(events, "source")} labels={sources}/>
     </div>

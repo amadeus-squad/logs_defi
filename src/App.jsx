@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ArrowDown, ArrowUpRight, Check, FlaskConical, PackageSearch, Plus, RefreshCw, ShoppingBag, UserRound } from "lucide-react";
+import { m } from "motion/react";
 import ErrorBoundary from "./ErrorBoundary";
 import { breadcrumb, monitoredFetch, newTrace, rejectDeliberately } from "./logger";
-import { Brand, Recovery, ThemeControl } from "./ui";
+import { Brand, Recovery, ThemeControl, useEntrance } from "./ui";
 
 const products = [
-  { id: "bag", name: "Sac Horizon", description: "Sac de randonnée · 24 L", price: 79, color: "sauge" },
-  { id: "bottle", name: "Gourde Source", description: "Acier isotherme · 750 ml", price: 28, color: "argile" },
-  { id: "lamp", name: "Lanterne Latitude", description: "Lumière rechargeable · 300 lm", price: 42, color: "ardoise" },
+  { id: "bag", name: "Sac Horizon", description: "Sac de randonnée · 24 L", price: 79, color: "sauge", alt: "Sac de randonnée olive" },
+  { id: "bottle", name: "Gourde Source", description: "Acier isotherme · 750 ml", price: 28, color: "argile", alt: "Gourde en acier couleur argile" },
+  { id: "lamp", name: "Lanterne Latitude", description: "Lumière rechargeable · 300 lm", price: 42, color: "ardoise", alt: "Lanterne de camping bleu ardoise" },
 ];
 const euros = (value) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(value);
 const operations = {
@@ -21,14 +23,15 @@ const operations = {
 };
 
 function Panier({ open, crash, quantities, change, checkout }) {
+  const entrance = useEntrance();
   if (crash) {
     const item = undefined;
     return <p>{item.prix}</p>;
   }
   if (!open) return null;
   const list = products.filter((product) => quantities[product.id] > 0);
-  return <section className="workspace" aria-label="Mon panier">
-    <h2>Mon panier</h2>
+  return <m.section {...entrance} className="workspace cart-panel" aria-label="Mon panier">
+    <h2><ShoppingBag size={19} aria-hidden="true"/>Mon panier</h2>
     {list.length ? <>
       <ul className="cart-list">{list.map((product) => <li key={product.id}>
         <span><strong>{product.name}</strong><small>{euros(product.price)} l’unité</small></span>
@@ -41,7 +44,7 @@ function Panier({ open, crash, quantities, change, checkout }) {
       <p>Total <strong>{euros(list.reduce((sum, product) => sum + product.price * quantities[product.id], 0))}</strong></p>
     </> : <p>Votre panier est vide.</p>}
     <button className="primary" onClick={checkout}>Valider ma commande</button>
-  </section>;
+  </m.section>;
 }
 
 export default function App() {
@@ -53,6 +56,9 @@ export default function App() {
   const [profile, setProfile] = useState(false);
   const [refreshed, setRefreshed] = useState(null);
   const [busy, setBusy] = useState(false);
+  const heroEntrance = useEntrance({ y: 18, duration: 0.55 });
+  const noticeEntrance = useEntrance({ y: 4 });
+  const workbench = useRef(null);
   const count = Object.values(quantities).reduce((sum, value) => sum + value, 0);
   const change = (id, delta) => {
     breadcrumb("cart", delta > 0 ? "Ajout d’un article" : "Retrait d’un article");
@@ -117,6 +123,7 @@ export default function App() {
   const openCart = () => {
     breadcrumb("ui.click", "Consultation du panier");
     setCart({ open: true, crash: simulation });
+    workbench.current?.scrollIntoView({ block: "start" });
   };
   const home = () => {
     breadcrumb("recovery", "Retour au catalogue");
@@ -128,29 +135,43 @@ export default function App() {
   return <div className="shop">
     <header className="shop-nav"><a href="/" className="brand-link"><Brand shop /></a>
       <nav aria-label="Boutique">
-        <button onClick={openCart}>Consulter mon panier <span className="count">{count}</span></button>
-        <a href="/admin">Console Sentinelle</a>
+        <a className="shop-catalogue-link" href="#catalogue">Équipements</a>
+        <a className="shop-console-link" href="/admin" aria-label="Console Sentinelle">
+          <span>Console <span className="shop-console-name">Sentinelle</span></span><ArrowUpRight aria-hidden="true" size={15}/>
+        </a>
         <ThemeControl />
+        <button className="shop-cart-button" aria-label={`Consulter mon panier, ${count} article${count === 1 ? "" : "s"}`} onClick={openCart}>
+          <ShoppingBag size={18} aria-hidden="true"/><span>Mon panier</span><span className="count" aria-hidden="true">{count}</span>
+        </button>
       </nav>
     </header>
     <section className="shop-hero">
-      <div className="landscape" aria-hidden="true"><i/><i/><i/><i/></div>
-      <div className="hero-inner"><span>Collection plein air</span><h1>Équipez vos<br/>échappées.</h1>
-        <p>Des essentiels pour les chemins courts et les longues journées dehors.</p>
-        <a href="#catalogue" className="hero-link">Voir les équipements ↓</a></div>
+      <img className="hero-photo" src="/sillage/alpine-trail.webp"
+        srcSet="/sillage/alpine-trail-small.webp 850w, /sillage/alpine-trail.webp 1680w"
+        sizes="100vw" alt="" fetchPriority="high"/>
+      <m.div {...heroEntrance} className="hero-inner">
+        <span className="hero-kicker">Équipements de plein air</span>
+        <h1>Le dehors<br/>vous appelle.</h1>
+        <p>Des essentiels de randonnée pour vos sorties à la journée.</p>
+        <a href="#catalogue" className="hero-link">Explorer les équipements <ArrowDown aria-hidden="true" size={18}/></a>
+      </m.div>
     </section>
     <main className="shop-main">
-      <section className="simulation"><div><h2>Mode simulation</h2>
-        <p>{simulation ? "Les échecs provoqués dans la boutique sont suivis par Sentinelle." : "Activez les incidents contrôlés pour tester la collecte et le diagnostic."}</p></div>
+      <div ref={workbench} className="shop-workbench">
+      <section className="simulation"><div className="simulation-description"><span className="simulation-mark"><FlaskConical size={20} aria-hidden="true"/></span>
+        <div><h2>Mode simulation</h2>
+        <p>{simulation ? "Sentinelle observe les erreurs déclenchées dans la boutique." : "Déclenchez des erreurs contrôlées dans la boutique et suivez-les dans Sentinelle."}</p></div></div>
         <label className="switch"><input type="checkbox" role="switch" aria-label="Mode simulation" checked={simulation} onChange={(event) => setSimulation(event.target.checked)} />
           <span>{simulation ? "Activé" : "Désactivé"}</span></label>
       </section>
       <div className="shop-actions">
-        <button disabled={busy} onClick={() => run("products")}>{operations.products.label}</button>
-        <button disabled={busy} onClick={() => run("profile")}>{operations.profile.label}</button>
-        <button disabled={busy} onClick={() => run("resource")}>{operations.resource.label}</button>
+        <button disabled={busy} onClick={() => run("products")}><RefreshCw size={16} aria-hidden="true"/>{operations.products.label}</button>
+        <button disabled={busy} onClick={() => run("profile")}><UserRound size={16} aria-hidden="true"/>{operations.profile.label}</button>
+        <button disabled={busy} onClick={() => run("resource")}><PackageSearch size={16} aria-hidden="true"/>{operations.resource.label}</button>
         {busy && <span role="status">Opération en cours…</span>}
-        {notice && <span className="toast" role="status">{notice}</span>}
+        {notice && <m.span {...noticeEntrance} key={notice} className="toast shop-notice" role="status">
+          <Check size={16} aria-hidden="true"/>{notice}
+        </m.span>}
       </div>
       {recovery && <Recovery title={operations[recovery.action].title} report={recovery.report}
         onRetry={recovery.action === "resource" ? undefined : () => {
@@ -164,16 +185,20 @@ export default function App() {
       <ErrorBoundary name="Panier" onRetry={() => setCart({ open: true, crash: false })} onHome={home}>
         <Panier {...cart} quantities={quantities} change={change} checkout={() => run("checkout")} />
       </ErrorBoundary>
-      <section id="catalogue"><div className="section-heading"><h2>Les équipements</h2><span>{products.length} articles
+      </div>
+      <section id="catalogue"><div className="section-heading catalogue-heading"><h2>Les équipements</h2><span>{products.length} articles
         {refreshed && ` · Actualisé à ${refreshed.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`}</span></div>
         <div className="products">{products.map((product) => <article key={product.id}>
-          <div className={`product-art ${product.color}`} aria-hidden="true"><div className={`object ${product.id}`}><i/><b/></div></div>
-          <div className="product-title"><h3>{product.name}</h3><strong>{euros(product.price)}</strong></div>
-          <p>{product.description}</p><button onClick={() => change(product.id, 1)}>Ajouter au panier</button>
+          <div className={`product-art ${product.color}`}><img src={`/sillage/${product.id}.webp`} alt={product.alt} loading="lazy"/></div>
+          <div className="product-copy">
+            <div className="product-title"><h3>{product.name}</h3><strong>{euros(product.price)}</strong></div>
+            <p>{product.description}</p>
+            <button onClick={() => change(product.id, 1)}><Plus size={17} aria-hidden="true"/>Ajouter au panier</button>
+          </div>
         </article>)}</div>
       </section>
     </main>
     <footer className="shop-footer"><Brand /><p>Chaque erreur raconte une histoire. Sentinelle vous aide à la comprendre.</p>
-      <a href="/admin">Ouvrir la console</a></footer>
+      <a href="/admin">Ouvrir la console <ArrowUpRight aria-hidden="true" size={15}/></a></footer>
   </div>;
 }

@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, ArrowUpRight, Bell, CircleAlert, LayoutGrid, LogOut, Menu, RefreshCw, Search, Settings2, X } from "lucide-react";
+import { m } from "motion/react";
 import { api, csv, download } from "./adminApi";
 import IncidentDetail from "./IncidentDetail";
 import Overview, { Empty, EventTable, IncidentTable } from "./Overview";
-import { Badge, Brand, ThemeControl, date, preference, readPreference, severity, sources, statuses } from "./ui";
+import { Badge, Brand, ThemeControl, date, preference, readPreference, severity, sources, statuses, useEntrance } from "./ui";
 import { EXPORT_BATCH, FULL_EXPORT_LIMIT } from "../lib/telemetry.js";
 
 const pages = { overview: "Vue d’ensemble", incidents: "Incidents", events: "Événements", alerts: "Alertes", settings: "Paramètres" };
-const icons = { overview: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
-  incidents: "M12 3 2 20h20L12 3Zm0 6v5m0 2v1", events: "M3 5h18M3 12h18M3 19h18",
-  alerts: "M5 16v-5a7 7 0 0 1 14 0v5l2 2H3l2-2Zm5 5h4",
-  settings: "M3 6h18M3 12h18M3 18h18M7 3v6m10 0v6M9 15v6" };
+const icons = { overview: LayoutGrid, incidents: CircleAlert, events: Activity, alerts: Bell, settings: Settings2 };
 const ranges = { 0: "Toute la rétention", 1: "Dernière heure", 24: "Dernières 24 heures", 168: "Derniers 7 jours" };
 const blankFilters = { level: "", component: "", source: "", status: "", start: "", end: "", sort: "recent" };
 const perPage = 20;
@@ -23,13 +22,8 @@ const match = (event, search) => {
     .some((field) => String(field ?? "").toLowerCase().includes(search));
 };
 
-function Icon({ name }) {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-    <path d={icons[name]} strokeLinejoin="round" strokeLinecap="round"/>
-  </svg>;
-}
-
 export default function AdminLogs() {
+  const entrance = useEntrance();
   const initialReference = useMemo(() => new URLSearchParams(location.search).get("reference")?.slice(0, 200) || "", []);
   const [auth, setAuth] = useState("checking");
   const [authError, setAuthError] = useState("");
@@ -302,7 +296,7 @@ export default function AdminLogs() {
 
   if (auth !== "ready") return <main className="login">
     <a href="/" className="brand-link"><Brand/></a>
-    <section className="workspace"><h1>Console d’administration</h1>
+    <m.section {...entrance} className="workspace"><h1>Console d’administration</h1>
       {auth === "checking" && <div className="skeleton" role="status">Vérification de la session…</div>}
       {authError && <p className="error-note" role="alert">{authError}</p>}
       {auth === "offline" && <button onClick={() => checkSession()}>Réessayer</button>}
@@ -312,7 +306,7 @@ export default function AdminLogs() {
         <button className="primary" disabled={signing}>{signing ? "Connexion…" : "Se connecter"}</button>
       </form>}
       <a href="/">Revenir à la boutique</a>
-    </section>
+    </m.section>
     <ThemeControl/>
   </main>;
 
@@ -321,15 +315,18 @@ export default function AdminLogs() {
   const visible = list.slice(position * perPage, (position + 1) * perPage);
   return <div className="console">
     <header className="mobile-nav"><Brand/><button aria-expanded={menu} aria-controls="sidebar" onClick={() => setMenu(!menu)}>
+      {menu ? <X size={17} aria-hidden="true"/> : <Menu size={17} aria-hidden="true"/>}
       {menu ? "Fermer le menu" : "Menu"}</button></header>
     <aside id="sidebar" className={`sidebar ${menu ? "is-open" : ""}`}>
       <a href="/admin" className="brand-link"><Brand/></a>
-      <nav aria-label="Console">{Object.entries(pages).map(([value, label]) => <button key={value}
-        aria-current={page === value ? "page" : undefined} onClick={() => changePage(value)}>
-        <Icon name={value}/><span>{label}</span>{value === "events" && incoming > 0 && <span className="count" aria-hidden="true">{incoming}</span>}
-      </button>)}</nav>
-      <div className="sidebar-footer"><ThemeControl/><a href="/">Boutique de démonstration</a>
-        <button disabled={signing} onClick={signOut}>Se déconnecter</button></div>
+      <nav aria-label="Console">{Object.entries(pages).map(([value, label]) => {
+        const Icon = icons[value];
+        return <button key={value} aria-current={page === value ? "page" : undefined} onClick={() => changePage(value)}>
+          <Icon aria-hidden="true"/><span>{label}</span>{value === "events" && incoming > 0 && <span className="count" aria-hidden="true">{incoming}</span>}
+        </button>;
+      })}</nav>
+      <div className="sidebar-footer"><ThemeControl/><a href="/">Boutique de démonstration <ArrowUpRight aria-hidden="true" size={16}/></a>
+        <button disabled={signing} onClick={signOut}><LogOut aria-hidden="true" size={16}/>Se déconnecter</button></div>
     </aside>
     <main className="console-main">
       <header className="console-header">
@@ -341,12 +338,13 @@ export default function AdminLogs() {
         <div className="admin-tools">
           <form role="search" onSubmit={(event) => { event.preventDefault(); changePage("events"); }}>
             <label htmlFor="global-search" className="sr-only">Recherche globale</label>
+            <Search className="search-mark" aria-hidden="true" size={17}/>
             <input id="global-search" maxLength={200} value={search} placeholder="Référence, trace, composant…"
               onChange={(event) => { setSearch(event.target.value); setOffset(0); if (!["events", "incidents"].includes(page)) changePage("events"); }}/>
           </form>
           <select aria-label="Période" value={hours} onChange={(event) => { setHours(event.target.value); setOffset(0); }}>
             {Object.entries(ranges).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-          <button disabled={loading} onClick={() => refresh(true)}>{loading ? "Actualisation…" : "Actualiser"}</button>
+          <button disabled={loading} onClick={() => refresh(true)}><RefreshCw size={16} aria-hidden="true"/>{loading ? "Actualisation…" : "Actualiser"}</button>
           <label className="switch"><input type="checkbox" role="switch" checked={live}
             onChange={(event) => changeLive(event.target.checked)}/> Surveillance en direct</label>
         </div>
@@ -358,6 +356,7 @@ export default function AdminLogs() {
         {error && <div className="error-note" role="alert">{error} {data && "Le dernier instantané reste affiché."}</div>}
         {feedback && <p className="toast" role="status">{feedback}</p>}
         {!data && !error && <div className="skeleton" role="status">Chargement de l’observatoire…</div>}
+        {data && <m.div key={page} {...entrance} className="console-view">
         {data && page === "overview" && <Overview events={recent} incidents={overview} previous={previous}
           hours={Number(hours)} now={now} open={open}/>}
         {data && ["incidents", "events"].includes(page) && <section className="workspace explorer">
@@ -397,6 +396,7 @@ export default function AdminLogs() {
             <dt>Discord</dt><dd>{data.config.discord ? "Configuré" : "Non configuré"}</dd>
             <dt>Simulation HTTP 500</dt><dd>{data.config.serverDemo ? "Activée sur le serveur" : "Désactivée sur le serveur"}</dd></dl>
           <h2>Session</h2><button disabled={signing} onClick={signOut}>Fermer la session</button></section>}
+        </m.div>}
       </div>
     </main>
     {selection && <IncidentDetail key={`${selection.id}:${selection.eventId || ""}`} selection={selection} revision={revision}

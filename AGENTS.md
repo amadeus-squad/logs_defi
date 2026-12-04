@@ -1,5 +1,45 @@
 # Sentinelle — Guide du projet
 
+## Refonte visuelle de Sillage et Sentinelle
+
+La refonte part du commit `21333c9` sur la branche `sentinelle-2-audit`.
+Le dépôt avait été rouvert sur `main`. Le guide historique non suivi a été
+sauvegardé avant le retour sur la branche d’audit, dont le guide reprend
+le texte historique et l’audit.
+
+1. Installer Motion pour l’animation, Lucide pour les pictogrammes,
+   Manrope et Bricolage Grotesque via Fontsource pour les polices locales,
+   et Playwright en dépendance de développement. Les versions figurent
+   dans [package.json](package.json) et [package-lock.json](package-lock.json).
+2. Transformer [la boutique](src/App.jsx) avec un paysage en pleine largeur,
+   un catalogue photographique, une barre de simulation et un accès
+   direct au panier. Les mêmes actions déclenchent les scénarios existants.
+3. Générer les images via l’outil intégré ImageGen, puis encoder les
+   fichiers au format WebP dans [public/sillage](public/sillage). Le paysage
+   a deux tailles pour l’affichage responsive. Le triptyque produit a été
+   recadré en trois fiches indépendantes.
+4. Revoir [la console](src/AdminLogs.jsx), [la vue d’ensemble](src/Overview.jsx)
+   et [la fiche](src/IncidentDetail.jsx). La navigation emploie un jeu
+   d’icônes commun. Le graphique affiche une échelle d’occurrences. La
+   répartition par gravité est placée à côté sur les écrans assez larges.
+   Le panneau d’investigation conserve le focus natif.
+5. Centraliser les transitions dans [src/ui.jsx](src/ui.jsx).
+   Motion anime l’entrée de la boutique, le panier, les retours d’action,
+   les vues et le panneau. Les personnes qui préfèrent limiter les
+   mouvements accèdent directement à l’état final. Le point d’entrée
+   [src/main.jsx](src/main.jsx) charge la route et les fonctionnalités
+   d’animation de façon différée. Les règles de mise en page et de thèmes
+   restent dans [src/styles.css](src/styles.css).
+6. Servir les images et polices dans le banc
+   [d’intégration](tests/integration.mjs), vérifier le chargement réel
+   du visuel et actualiser les commandes Playwright dans [README.md](README.md).
+   Les API continuent de fournir les mêmes données et commandes.
+
+### Prompts ImageGen
+
+- [Paysage](public/sillage/alpine-trail.webp) · “Use case: photorealistic-natural. Asset: 2:1 landscape hero photograph for Sillage outdoor equipment catalogue. French Alps in soft early morning, alpine meadow and ancient stony walking trail winding toward a blue jagged limestone range, cool fog in valleys, dark textured pine and rock near left edge providing quiet dark readable area for overlaid white title. A small solo hiker with vivid orange backpack seen from behind at lower right third, distant and naturally scaled. Contemporary French outdoor editorial, realistic film grain, deep spruce greens and slate blues, warm touch of sunlight on far ridges. No text, no graphics, no marks, no borders. True photography, crisp landscape.”
+- [Sac](public/sillage/bag.webp), [gourde](public/sillage/bottle.webp) et [lanterne](public/sillage/lamp.webp) · “Use case: product-mockup. Asset: product photography for Sillage outdoor catalogue, a single extra-wide 3:1 landscape triptych containing exactly three equally wide adjacent image zones, seam positions exactly at 1/3 and 2/3. Product in each center, no element crosses seams. Left zone: dark olive 24L technical hiking backpack standing upright on a light pale sage studio backdrop. Middle zone: unbranded clay-orange stainless steel 750ml travel bottle with black cap on a pale warm sand studio backdrop. Right zone: charcoal-blue compact camping lantern with a warm translucent center, slim carrying handle, on pale cool blue studio backdrop. Same eye-level, sculptural soft natural lighting with faint shadows, physically realistic high-end commercial outdoor product photography. Generous margins around objects inside their zone. No logos, text, frames, or props. Make sharply defined silhouettes useful as three separate shelf thumbnails.”
+
 ## Audit final et préparation du jury
 
 Le tableau de conformité, les références de code et les limites de
