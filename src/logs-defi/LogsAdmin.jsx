@@ -5,11 +5,13 @@ import {
   ArrowLeft,
   Coffee,
   Download,
+  FileText,
   Lock,
   RefreshCw,
   Search,
 } from "lucide-react";
 import { normalizeApiBase } from "./logger";
+import { buildLogsPdfBlob } from "./pdf";
 import {
   CartesStats,
   GrapheHeures,
@@ -177,6 +179,27 @@ export default function LogsAdmin({ apiBase, homeHref, title }) {
     afficherToast(`${filtered.length} logs exportés en JSON`);
   }
 
+  function exporterPdf() {
+    const periodeLabel =
+      PERIODES.find((p) => p.valeur === periode)?.libelle || "Tout";
+    const blob = buildLogsPdfBlob({
+      logs: filtered,
+      groups,
+      critiques,
+      periodeLabel,
+      level,
+      component,
+      query: q,
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `logs-defi-${new Date().toISOString().slice(0, 10)}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+    afficherToast(`${filtered.length} logs exportés en PDF`);
+  }
+
   function copierRapport(item) {
     navigator.clipboard
       ?.writeText(JSON.stringify(item, null, 2))
@@ -305,12 +328,21 @@ export default function LogsAdmin({ apiBase, homeHref, title }) {
                   </button>
                   <button
                     type="button"
-                    className="btn btn-espresso btn-sm"
+                    className="btn btn-fantome btn-sm"
                     onClick={exporterJson}
                     disabled={filtered.length === 0}
                   >
                     <Download size={15} aria-hidden="true" />
                     Exporter JSON
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-espresso btn-sm"
+                    onClick={exporterPdf}
+                    disabled={filtered.length === 0}
+                  >
+                    <FileText size={15} aria-hidden="true" />
+                    Exporter PDF
                   </button>
                 </div>
               </div>
